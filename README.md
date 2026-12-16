@@ -14,6 +14,7 @@ LLM coding goes wrong in two places:
 
 `/my-tech-team:grill-me` fixes the first. `/my-tech-team:code` fixes the second.
 `/my-tech-team:peer-review` runs the review half of `code` on its own, on any branch or PR.
+It can also fix what it finds, and merge the PR.
 
 ## Install
 
@@ -32,7 +33,7 @@ To auto-update: `/plugin` → **Marketplaces** → **my-tech-team** → **Enable
 ```
 /my-tech-team:grill-me
 /my-tech-team:code
-/my-tech-team:peer-review [PR#]
+/my-tech-team:peer-review [PR# | fix | merge]
 ```
 
 Use it for features with real decisions in them, changes across several packages, anything you'd
@@ -87,15 +88,26 @@ artifact is attacked by a second agent in a fresh context before it is trusted.
 5. **Open the PR**, ready for review, with a **"What's left for you"** list: the merge, local files
    not to commit, known bugs left out of scope, trade-offs you accepted.
 
-Guardrails: it **never merges**, not when CI is green, not when asked mid-run, not when it looks
+Guardrails: `code` **never merges**, not when CI is green, not when asked mid-run, not when it looks
 trivial. Every agent that writes or reviews code follows the
 [Karpathy guidelines](skills/karpathy-guidelines/SKILL.md): think before coding, simplicity first,
 surgical changes, goal-driven execution. If no clear plan exists, `code` runs `grill-me` first.
 
-### `/my-tech-team:peer-review [PR#]`: review
+### `/my-tech-team:peer-review`: review, fix, merge
 
-The review half of `code` on its own, for your current branch or any open PR. It runs in plan mode,
-so it stays read-only.
+| Command | What it does |
+|---|---|
+| `/my-tech-team:peer-review` | Reviews the current branch, asks you, posts |
+| `/my-tech-team:peer-review 42` | The same for PR 42, without checking it out |
+| `/my-tech-team:peer-review fix` | Reviews the current branch's PR, posts, fixes, pushes, replies |
+| `/my-tech-team:peer-review merge` | Everything `fix` does, then merges the PR |
+
+Only you can start it, in any mode: Claude cannot invoke it on its own.
+
+#### Review
+
+The review half of `code` on its own, for your current branch or any open PR. It never edits
+code, and runs in whatever permission mode you are in.
 
 1. **Set up.** It works out what to review, where to read the code from, whether code may run, and
    where findings go, and prints that before it starts. A PR number is reviewed without checking it
@@ -113,6 +125,35 @@ so it stays read-only.
 
 Guardrails: it **never approves or blocks** a PR, never fixes code, and posts nothing you did not
 approve.
+
+#### Fix
+
+The same review, on the current branch's open PR, followed by the fixes. Start it outside plan mode,
+with everything committed.
+
+1. **Resolve conflicts** with the base branch, by a merge. It never rebases or force-pushes.
+2. **Review**, as above. Open comments from other reviewers are challenged and adjudicated the same
+   way as its own findings, except that their small style requests are applied when correct.
+3. **Post** the findings, without waiting for you unless one needs your call.
+4. **Fix and verify.** The lead writes the fixes, the repo's checks run locally, and the
+   review-challenger checks the fix diff.
+5. **Push and reply** to each comment: what fixed it, or why it was not changed. It resolves your
+   own threads once they are fixed; other reviewers close theirs.
+
+Guardrails: it never pushes on red, never merges, commits only the files it changed, and refuses PRs
+from forks and non-members.
+
+#### Merge
+
+Everything `fix` does, then it waits for CI and merges. Every CI check must pass, required or not.
+
+**It merges without asking you again**, unless it finds a reason to: a manual step before the merge
+(written down or not), an irreversible change, an unmerged dependency, a "do not merge" signal, a
+weakened safeguard, a check that should have run and did not, or a new comment raising a problem. When no
+CI check runs on the PR, it merges on the repo's local checks, and with no checks at all it merges with
+nothing run: typing
+`merge` is your approval. It stops on a missing approval, requested changes or a draft PR, and never
+bypasses a protection.
 
 ## Watch a run
 
