@@ -133,12 +133,12 @@ with everything committed.
 
 1. **Resolve conflicts** with the base branch, by a merge. It never rebases or force-pushes.
 2. **Review**, as above. Open comments from other reviewers are challenged and adjudicated the same
-   way as its own findings.
+   way as its own findings, except that their small style requests are applied when correct.
 3. **Post** the findings, without waiting for you unless one needs your call.
 4. **Fix and verify.** The lead writes the fixes, the repo's checks run locally, and the
    review-challenger checks the fix diff.
-5. **Push and reply** to each comment: what fixed it, or why it was not changed. It resolves the
-   threads it opened and fixed; other reviewers close their own.
+5. **Push and reply** to each comment: what fixed it, or why it was not changed. It resolves your
+   own threads once they are fixed; other reviewers close theirs.
 
 Guardrails: it never pushes on red, never merges, commits only the files it changed, and refuses PRs
 from forks and non-members.
@@ -149,8 +149,9 @@ Everything `fix` does, then it waits for CI and merges. Every CI check must pass
 
 **It merges without asking you again**, unless it finds a reason to: a manual step before the merge
 (written down or not), an irreversible change, an unmerged dependency, a "do not merge" signal, a
-weakened safeguard, a check that should have run and did not, or a new comment raising a problem. A repo
-with no CI merges on its local checks, and one with no checks at all merges with nothing run: typing
+weakened safeguard, a check that should have run and did not, or a new comment raising a problem. When no
+CI check runs on the PR, it merges on the repo's local checks, and with no checks at all it merges with
+nothing run: typing
 `merge` is your approval. It stops on a missing approval, requested changes or a draft PR, and never
 bypasses a protection.
 

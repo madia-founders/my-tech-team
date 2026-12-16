@@ -37,26 +37,29 @@ A repo with no CI, or with no checks at all, is **not** a reason: the user knows
 
 ### 14. Wait for CI
 
-1. **Look at the right commit.** Wait until the PR's `headRefOid` is your local `HEAD`: right after a
-   push, GitHub may still show the previous commit and its checks.
+1. **Look at the right commit:** [wait for GitHub to see the push](fix.md#wait-for-github-to-see-a-push).
 2. **Check for conflicts.** Read `mergeable`, and read it again while it is `UNKNOWN`. GitHub does not
    run `pull_request` workflows on a conflicted PR, so waiting for them would never end. `CONFLICTING`
    → [update the branch](#update-the-branch), then start this step again.
-3. **Work out which checks to expect**, from the CI config that triggers on this PR and from the checks
-   that ran on the previous PR head and on the tip of the base
-   (`gh api repos/{owner}/{repo}/commits/<sha>/check-runs` and `.../commits/<sha>/status`). Some CI has
-   no config in the repo, so the config alone never proves there is none.
-4. **None expected, and `gh pr checks <N>` lists none** → the repo has no CI, and the local checks are
-   the gate. If the fix list was empty they have not run yet: run them now, as in step 10. Red → stop
-   and report. No local checks either → go on.
-5. **Otherwise wait.** Run `gh pr checks <N> --watch` in the background, then read
-   `gh pr checks <N> --json name,bucket,link`. Checks register one by one, so a short list means "not
-   yet", and so does an empty one. Give a missing check ten minutes to appear; after that, go on
-   without it only when the config explains its absence (a path filter, a check this PR renames or
-   removes).
+3. **Work out which checks to expect**: only those that can run on a push to this PR.
+   - CI configured in the repo: the workflows this PR triggers, path filters included. Not the ones
+     that only run on a push to the base, such as a deploy.
+   - CI with no config in the repo: the checks of the previous PR head or, without one, of a recently
+     merged PR's head. Never the tip of the base, which carries checks no PR gets.
+     `gh api --paginate repos/{owner}/{repo}/commits/<sha>/check-runs --jq '.check_runs[].name'` and
+     `gh api --paginate repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[].context'`.
+4. **Wait for them**, when any is expected or `gh pr checks <N>` lists any. Run
+   `gh pr checks <N> --watch` in the background, then read `gh pr checks <N> --json name,bucket,link`.
+   Checks register one by one, so a short or empty list means "not yet". Give a missing check ten
+   minutes to appear; after that, go on without it only when something explains its absence: a path
+   filter, a one-off check, a check this PR renames or removes.
 
-Every check must be `pass` or `skipping`. Any `fail` or `cancel`, a missing check nothing explains, or
-one that never finishes → stop and report, with links. Do not re-run or fix CI.
+   Every check must be `pass` or `skipping`. Any `fail` or `cancel`, a missing check nothing explains,
+   or one that never finishes → stop and report, with links. Do not re-run or fix CI.
+5. **No check passed on this commit**, whatever the reason — no CI, only push-to-base workflows, every
+   workflow filtered out → the local checks are the gate. If they have not run on this commit, as when
+   the fix list was empty, run them now, as in step 10. Red → stop and report. No local checks either →
+   go on.
 
 ### 15. Last look
 
@@ -83,12 +86,13 @@ gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<N> -f query='
       latestOpinionatedReviews(first: 100) { nodes { state author { login } } } } } }'
 ```
 
-**What people said.** A hold signal in the title or labels, or a comment someone else posted since step 3
-that raises a problem, asks a question or says to wait → **halt and ask**, quoting it. Skip what the
-user already accepted in step 13, and this run's own comments.
+**What people said.** A hold signal in the title or labels, or a comment posted since step 3 that
+raises a problem, asks a question or says to wait → **halt and ask**, quoting it. Skip what the user
+already accepted in step 13, and the comments this run posted, matched by id: the user posts from the
+same account, and may be the one saying to wait.
 
 **The checks.** Read `gh pr checks <N> --json name,bucket,link` once more, by the rule of step 14.
-`mergeStateStatus` `UNSTABLE` means a check is not passing: go back to step 14.5, and stop if it is still
+`mergeStateStatus` `UNSTABLE` means a check is not passing: go back to step 14.4, and stop if it is still
 `UNSTABLE` after that.
 
 **The base.** `CONFLICTING`, or `BEHIND` in a repo that requires an up-to-date branch →
@@ -113,14 +117,21 @@ Check `gh pr view <N> --json state,mergeCommit`. Report a PR as merged only when
 with a merge queue, say it is queued. Then give `fix.md`'s report, plus:
 
 - the merge commit, or the one thing that blocked the merge and how to clear it;
-- what the merge was gated on: CI, local checks only because the repo has no CI, or nothing at all
-  because it has neither;
+- what the merge was gated on: CI, local checks because no CI check ran on the PR, or nothing at all
+  because the repo has neither;
 - **What's left for you**: anything to do after the merge, or "nothing".
 
 ## Update the branch
 
 **Once per run**, whichever step sent you here. The second time, stop and report.
 
-`git fetch origin <base>`, then "merge the base" as in `fix.md`, "Before step 3", with one addition before
-the commit: `review-challenger` checks the resolution in `git diff HEAD`. The full review does not run
-again. Go back to the step named where you came from.
+`git fetch origin <base>`, then "merge the base" as in `fix.md`, "Before step 3". The full review does not
+run again, so when files conflicted, have `review-challenger` check the resolution **before you stage
+it**. Give it the conflicted files and:
+
+- for each, `git diff --ours -- <file>` and `git diff --theirs -- <file>`, which show what the
+  resolution keeps of each side, and only work while the file is unmerged;
+- plain `git diff`, which also shows any edit you made to a file that merged cleanly.
+
+Tell it that changes coming from the base are expected. Do not use `git diff HEAD`: it shows everything
+the base brought in, and buries the resolution. Then go back to the step named where you came from.

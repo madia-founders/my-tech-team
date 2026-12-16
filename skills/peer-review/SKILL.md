@@ -46,8 +46,8 @@ two files next to this one, read only when the mode needs them:
    `event: "COMMENT"` — never `APPROVE`, never `REQUEST_CHANGES`. The verdict stays the user's.
 3. **Never post an unapproved finding.** In **review** mode, nothing is posted before the user approves
    the report of step 7. In **fix** and **merge** modes, starting the run approves every verified
-   finding. In every mode, a **Needs your call** finding is posted only when the user asks for it by
-   number.
+   finding whose fix needs no decision from the user. In every mode, a **Needs your call** finding is
+   posted only when the user asks for it by number.
 4. **Post the report word for word.** The **Post** section as the user last saw it — no rewording, no
    extra text beyond the step 7 **Summary** and, on findings added after posting, the fixed line
    `<n> more finding(s).`.
@@ -235,10 +235,11 @@ values filled in:
 
 Keep the scope sentence inside the prompt, after the command — never inside the command's arguments,
 which `code-review` parses as level, target and flags. Give it nothing else: no profile, no setup,
-no hint of what to look for. Its value is a read not anchored on yours. The one exception is
-**Execution** Off: then append the single line
-`Run no code: no checks, no tests, no scripts. Read only.` — untrusted code never runs, whoever runs
-the review. Never pass `--fix` or `--comment`.
+no hint of what to look for. Its value is a read not anchored on yours. Two exceptions, each a single
+line appended to the prompt: always `Do not edit, commit or push anything.`, since nothing else keeps
+that agent read-only; and when **Execution** is Off,
+`Run no code: no checks, no tests, no scripts.` — untrusted code never runs, whoever runs the review.
+Never pass `--fix` or `--comment`.
 
 **Then do your own review**, below, while it runs. Do not read its result until yours is written
 down.
@@ -352,7 +353,8 @@ The challenger's misses go through the same gate as both reviews' findings. When
 doubt after all that, **keep it** and mark it unverified: the user decides, not you.
 
 A finding goes to **Dropped** when the challenger's REJECT holds on the evidence, or when on reflection
-it is only a **Nit in code**. What an existing thread does to a finding depends on the mode:
+it is only a **Nit in code** that no reviewer asked for. What an existing thread does to a finding
+depends on the mode:
 
 - **review**: a finding a thread already raises is dropped ("already raised by @x").
 - **fix** and **merge**: the thread is itself under adjudication. Follow `fix.md`, "Existing comments".
@@ -365,7 +367,9 @@ Sort the survivors into these sections, numbered in one sequence, most severe fi
 - **Already raised** (**fix** and **merge** only) — every verified finding that comes from a `T`, with
   its author in the headline. Fixed and answered where it was raised, never posted again.
 - **Needs your call** — every finding kept unverified in step 6, including one that only a costly
-  check would settle. Never posted unless the user asks for it.
+  check would settle. In **fix** and **merge** modes, also every verified finding whose fix needs a
+  decision that is the user's: product behaviour, a public contract. Never posted unless the user asks
+  for it.
 
 Each finding, exactly:
 
@@ -380,7 +384,9 @@ The quoted lines are the comment, posted word for word; the headline and `file:l
 only. Add `· (review body)` to the headline when the line is outside the diff hunks: GitHub rejects
 inline comments there. Under **Needs your call**, add `· unverified` to the headline and one line
 after the quote: `Why unverified: <the reason>` or, when the setup's **Execution** is On and only a
-costly check would settle it, `Check: <command> — <estimated cost, or "cost unknown">`.
+costly check would settle it, `Check: <command> — <estimated cost, or "cost unknown">`. A verified
+finding that waits for a decision takes `· needs your decision` and `Why it's yours: <the choice to
+make>` instead.
 
 When Output is a PR review, open **Post** with an unnumbered **Summary**: the opening of the
 review's text, under 50 words, giving the number of findings — for example
@@ -396,9 +402,10 @@ question that the code or the user answered, with the answer. Then show the repo
 
 - **Nothing under Needs your call** → go straight to step 8, even when findings were dropped.
 - **Otherwise** → **halt** and ask for a decision on each of those: "add 3", "drop 3", "run check 4",
-  or, for a reviewer's question, the answer in the user's own words. "add" moves a finding that comes
-  from a `T` to **Already raised**, any other to **Post**. "run check" re-adjudicates it. An answer
-  moves the question to **Answered**, or to **Already raised** when it calls for a change. The user may
+  or, for a decision or a reviewer's question, the answer in the user's own words. "add" moves a finding that comes
+  from a `T` to **Already raised**, any other to **Post**. "run check" re-adjudicates it. A
+  decision settles the fix, then counts as "add". An answer moves the question to **Answered**, or to
+  **Already raised** when it calls for a change. The user may
   change the other sections too. Go on once none is left.
 
 **In review mode**, end with `Approved findings go to: <the setup's Output>` — the full setup was

@@ -50,8 +50,18 @@ became one skill with modes: `/my-tech-team:peer-review [PR# | fix | merge]`.
     files. Check a base merge before committing it, and offer to abort it. Check for conflicts before
     waiting for CI. Wait for checks that register late, and read them again, with the labels, the
     comments and each reviewer's last verdict, just before merging. Answer reviewers' questions. A
-    settled thread's decision stands. Resolve the threads this run opened and fixed, no others. Every
-    posted comment gets a reply, fixed or not.
+    settled thread's decision stands. ~~Resolve the threads this run opened and fixed, no others.~~
+    (Superseded by 21.) Every posted comment gets a reply, fixed or not.
+20. **A reviewer's small style request is applied** when it is correct and local (an exception to 5).
+    Otherwise it is answered as style only, not as rejected.
+21. **Resolve the user's own threads once fixed**, including those opened by an earlier review. Other
+    reviewers' threads stay theirs to close.
+22. **Second peer review, adjudicated.** The local checks are the gate whenever no CI check ran on the
+    PR, not only when the repo has no CI. Expect only checks that can run on a PR. Tell GitHub's lag
+    from someone else's push with `git ls-remote`. The challenger sees a conflict resolution before it
+    is staged. A finding whose fix needs the user's decision waits for it, verified or not. A run that
+    ends early names its uncommitted edits and its unanswered comments. The native reviewer is always
+    told not to edit.
 
 ## Project profile (this repo)
 
